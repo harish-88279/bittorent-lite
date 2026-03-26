@@ -15,6 +15,7 @@ pub fn start_cli() -> mpsc::Receiver<String> {
     rx
 }
 
+// Notice the underscore is removed from `swarm`!
 pub async fn handle_command(swarm: &mut libp2p::Swarm<super::behaviour::BittorrentBehaviour>, cmd: String) {
     let parts: Vec<&str> = cmd.split_whitespace().collect();
     if parts.is_empty() { return; }
@@ -26,19 +27,31 @@ pub async fn handle_command(swarm: &mut libp2p::Swarm<super::behaviour::Bittorre
         "peers" => {
             println!("👥 Connected peers: (check discovery logs)");
         }
+        // NEW: Ask a peer what files they have
+        "ask" if parts.len() == 2 => {
+            if let Ok(peer_id) = PeerId::from_str(parts[1]) {
+                println!("🔍 Asking {} for their file list...", peer_id);
+                swarm.behaviour_mut().req_resp.send_request(&peer_id, super::behaviour::FileRequest::ListFiles);
+            }
+        }
         "download" if parts.len() >= 3 => {
             if let Ok(peer_id) = PeerId::from_str(parts[1]) {
-                let filename = parts[2];
+                let filename = parts[2].to_string();
                 println!("⬇️  Requesting {} from {}", filename, peer_id);
-                // TODO: Send FileRequest::GetChunk or ListFiles first
+                
+                // Requesting up to 10MB as a single chunk for simplicity in this Lite version
+                let req = super::behaviour::FileRequest::GetChunk(filename, 0, 10 * 1024 * 1024);
+                swarm.behaviour_mut().req_resp.send_request(&peer_id, req);
+            } else {
+                println!("❌ Invalid Peer ID. Make sure you copy it exactly.");
             }
         }
         "help" => {
             println!("Commands:");
-            println!("  list              - Show local shared files");
-            println!("  peers             - Show discovered peers");
-            println!("  download <peer_id> <filename>  - Start download");
-            println!("  help              - Show this help");
+            println!("  list                         - Show local shared files");
+            println!("  ask <peer_id>                - See what files another peer has");
+            println!("  download <peer_id> <file>    - Download a file from a peer");
+            println!("  help                         - Show this help");
         }
         _ => println!("Unknown command. Type 'help'"),
     }

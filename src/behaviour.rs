@@ -25,7 +25,7 @@ pub enum FileRequest {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum FileResponse {
     FileList(Vec<String>),
-    Chunk(Vec<u8>),
+    Chunk(String,Vec<u8>),
     Error(String),
 }
 
