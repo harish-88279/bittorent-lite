@@ -69,7 +69,12 @@ async fn read_chunk(path: &str, offset: u64, length: usize) -> Vec<u8> {
     let mut file = File::open(path).await.unwrap();
     file.seek(SeekFrom::Start(offset)).await.unwrap();
     let mut buf = vec![0u8; length];
-    // Read up to the buffer size, ignoring exact byte counts for this simple version
-    let _ = file.read(&mut buf).await; 
+    
+    // Get the actual number of bytes read
+    let n = file.read(&mut buf).await.unwrap_or(0);
+    
+    // Shrink the buffer so we don't send megabytes of empty zeroes!
+    buf.truncate(n); 
+    
     buf
 }

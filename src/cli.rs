@@ -39,8 +39,8 @@ pub async fn handle_command(swarm: &mut libp2p::Swarm<super::behaviour::Bittorre
                 let filename = parts[2].to_string();
                 println!("⬇️  Requesting {} from {}", filename, peer_id);
                 
-                // Requesting up to 10MB as a single chunk for simplicity in this Lite version
-                let req = super::behaviour::FileRequest::GetChunk(filename, 0, 10 * 1024 * 1024);
+                // Changed to 256 KB (a safe size that libp2p won't block)
+                let req = super::behaviour::FileRequest::GetChunk(filename, 0, 256 * 1024);
                 swarm.behaviour_mut().req_resp.send_request(&peer_id, req);
             } else {
                 println!("❌ Invalid Peer ID. Make sure you copy it exactly.");
